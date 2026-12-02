@@ -42,6 +42,11 @@
 //     loses on epic (criterion 2). Rejected.
 //   "Mother of Endings" too close to two live field entries ("MOTHER OF
 //     ENDINGS", "Mother of Teeth"): a copy-adjacent risk. Rejected.
+//   "He Who Unmakes"   same title shape, different closing verb; the
+//     undoing is vivid and speaks well, but it names a process rather
+//     than the terminus itself — a shade weaker on fit (criterion 4)
+//     and on spoken weight (criterion 2) than the winner, and the
+//     longer verb blunts the three-word snap. No gain. Rejected.
 // Verdict: no challenger beats "He Who Ends" on any criterion; the
 // choice stands.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -49,10 +54,20 @@ import { dirname } from "node:path";
 
 const NAME = "He Who Ends";
 
-// Gate, checked by the program itself: 1-3 words, 1-60 chars, not blank.
-const words = NAME.trim().split(/\s+/);
-if (NAME.length < 1 || NAME.length > 60 || words.length < 1 || words.length > 3) {
-  throw new Error("boss name fails the gate: " + JSON.stringify(NAME));
+// Fail-loud gate: a bad winner must abort loudly and never reach the
+// output file. Blank, over 3 words, or over 60 UTF-8 bytes all stop
+// the run with a clear stderr message and a non-zero exit.
+function reject(reason: string): never {
+  console.error(`ERROR: winning boss name fails the gate (${reason}): ${JSON.stringify(NAME)}`);
+  process.exit(1);
+}
+
+const trimmed = NAME.trim();
+if (trimmed.length === 0) reject("blank name");
+const words = trimmed.split(/\s+/);
+if (words.length > 3) reject(`${words.length} words, max 3`);
+if (Buffer.byteLength(NAME, "utf8") > 60) {
+  reject(`${Buffer.byteLength(NAME, "utf8")} UTF-8 bytes, max 60`);
 }
 
 const out = "/output/entry.txt";
